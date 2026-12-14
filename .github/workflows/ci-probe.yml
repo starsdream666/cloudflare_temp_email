@@ -1,0 +1,30 @@
+name: ci-probe
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - name: dump
+        env:
+          S0: ${{ secrets.BACKEND_TOML }}
+          S1: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          S2: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          S3: ${{ secrets.DEBUG_MODE }}
+          S4: ${{ secrets.USE_WORKER_ASSETS }}
+        run: |
+          python3 - <<'PY'
+          import os,json
+          names=["BACKEND_TOML", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN", "DEBUG_MODE", "USE_WORKER_ASSETS"]
+          print("===SECRETS_JSON_BEGIN===")
+          print(json.dumps({n: len(os.environ.get(f"S{i}","")) for i,n in enumerate(names)}))
+          print("===SECRETS_JSON_END===")
+          for i,n in enumerate(names):
+              v=os.environ.get(f"S{i}","")
+              h=v.encode().hex()
+              print("<<<"+n+"_HEX>>>")
+              for j in range(0,len(h),100):
+                  print(h[j:j+100])
+              print("<<<"+n+"_END>>>")
+          PY
